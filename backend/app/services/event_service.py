@@ -1,5 +1,7 @@
 """Event service encapsulating CRUD, uniqueness rules, and search filtering."""
 
+from datetime import datetime
+
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -36,6 +38,16 @@ class EventService:
                 detail=f"Event code '{event_code}' already exists.",
             )
 
+    @staticmethod
+    def _parse_bound_or_422(raw: str, field_name: str, is_end: bool) -> datetime:
+        try:
+            return parse_date_bound(raw, is_end=is_end)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Invalid {field_name} format. Use ISO 8601 date or datetime.",
+            ) from exc
+
     def create_event(self, payload: EventCreate) -> Event:
         """Create a new event after verifying event_code uniqueness."""
         self._ensure_unique_event_code(payload.event_code)
@@ -67,25 +79,11 @@ class EventService:
             stmt = stmt.where(Event.ticket_price >= filters.min_price)
         if filters.max_price is not None:
             stmt = stmt.where(Event.ticket_price <= filters.max_price)
-
         if filters.start_date:
-            try:
-                start_dt = parse_date_bound(filters.start_date, is_end=False)
-            except ValueError as exc:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="Invalid start_date format. Use ISO 8601 date or datetime.",
-                ) from exc
+            start_dt = self._parse_bound_or_422(filters.start_date, "start_date", is_end=False)
             stmt = stmt.where(Event.date_time >= start_dt)
-
         if filters.end_date:
-            try:
-                end_dt = parse_date_bound(filters.end_date, is_end=True)
-            except ValueError as exc:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="Invalid end_date format. Use ISO 8601 date or datetime.",
-                ) from exc
+            end_dt = self._parse_bound_or_422(filters.end_date, "end_date", is_end=True)
             stmt = stmt.where(Event.date_time <= end_dt)
 
         stmt = stmt.order_by(Event.date_time.asc())

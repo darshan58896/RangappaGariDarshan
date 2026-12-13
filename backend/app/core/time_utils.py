@@ -19,13 +19,13 @@ def ensure_utc(value: datetime) -> datetime:
 
 def parse_date_bound(raw: str, is_end: bool = False) -> datetime:
     """Parse an ISO date or datetime string into a UTC-aware datetime bound."""
-    try:
-        parsed_dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-        return ensure_utc(parsed_dt)
-    except ValueError:
-        parsed_date = date.fromisoformat(raw)
+    cleaned = raw.strip()
+    if "T" not in cleaned and " " not in cleaned and ":" not in cleaned:
+        parsed_date = date.fromisoformat(cleaned)
         bound_time = time.max if is_end else time.min
         return datetime.combine(parsed_date, bound_time, tzinfo=UTC)
+    parsed_dt = datetime.fromisoformat(cleaned.replace("Z", "+00:00"))
+    return ensure_utc(parsed_dt)
 
 
 class UTCDateTime(TypeDecorator):

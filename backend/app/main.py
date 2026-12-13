@@ -7,14 +7,21 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import app.models  # noqa: F401 - ensures ORM models are registered on Base.metadata
 from app.core.config import settings
-from app.core.database import Base, engine
+from app.core.database import Base, SessionLocal, engine, get_db
 from app.routers import auth, bookings, events
+from app.seed import seed_initial_data
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
-    """Ensure database tables exist on application startup."""
-    Base.metadata.create_all(bind=engine)
+async def lifespan(application: FastAPI):
+    """Initialize schema and seed initial data when running outside overridden test DBs."""
+    if get_db not in application.dependency_overrides:
+        Base.metadata.create_all(bind=engine)
+        db = SessionLocal()
+        try:
+            seed_initial_data(db)
+        finally:
+            db.close()
     yield
 
 

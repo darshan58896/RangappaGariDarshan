@@ -1,77 +1,52 @@
 """Event Pydantic request and response schemas."""
 
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.core.time_utils import ensure_utc
 
 
-def _strip_non_empty(value: str, field_name: str) -> str:
+def _strip_non_empty(value: str) -> str:
     cleaned = value.strip()
     if not cleaned:
-        raise ValueError(f"{field_name} cannot be blank.")
+        raise ValueError("Field cannot be blank.")
     return cleaned
+
+
+def _normalize_event_code(value: str) -> str:
+    return _strip_non_empty(value).upper()
+
+
+EventCodeStr = Annotated[str, Field(min_length=1, max_length=64), AfterValidator(_normalize_event_code)]
+NonEmptyNameStr = Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_strip_non_empty)]
+NonEmptyCategoryStr = Annotated[str, Field(min_length=1, max_length=80), AfterValidator(_strip_non_empty)]
+UTCDateTimeInput = Annotated[datetime, AfterValidator(ensure_utc)]
 
 
 class EventCreate(BaseModel):
     """Payload for creating a new event (Admin only)."""
 
-    event_code: str = Field(..., min_length=1, max_length=64)
-    name: str = Field(..., min_length=1, max_length=200)
-    venue: str = Field(..., min_length=1, max_length=200)
-    category: str = Field(..., min_length=1, max_length=80)
-    date_time: datetime
+    event_code: EventCodeStr
+    name: NonEmptyNameStr
+    venue: NonEmptyNameStr
+    category: NonEmptyCategoryStr
+    date_time: UTCDateTimeInput
     ticket_price: float = Field(..., ge=0)
     seats_available: int = Field(..., ge=0)
-
-    @field_validator("event_code")
-    @classmethod
-    def normalize_event_code(cls, value: str) -> str:
-        return _strip_non_empty(value, "Event code").upper()
-
-    @field_validator("name", "venue", "category")
-    @classmethod
-    def clean_text_fields(cls, value: str) -> str:
-        return _strip_non_empty(value, "Field")
-
-    @field_validator("date_time")
-    @classmethod
-    def normalize_date_time(cls, value: datetime) -> datetime:
-        return ensure_utc(value)
 
 
 class EventUpdate(BaseModel):
     """Payload for updating an existing event (Admin only)."""
 
-    event_code: str | None = Field(default=None, min_length=1, max_length=64)
-    name: str | None = Field(default=None, min_length=1, max_length=200)
-    venue: str | None = Field(default=None, min_length=1, max_length=200)
-    category: str | None = Field(default=None, min_length=1, max_length=80)
-    date_time: datetime | None = None
+    event_code: EventCodeStr | None = None
+    name: NonEmptyNameStr | None = None
+    venue: NonEmptyNameStr | None = None
+    category: NonEmptyCategoryStr | None = None
+    date_time: UTCDateTimeInput | None = None
     ticket_price: float | None = Field(default=None, ge=0)
     seats_available: int | None = Field(default=None, ge=0)
-
-    @field_validator("event_code")
-    @classmethod
-    def normalize_event_code(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        return _strip_non_empty(value, "Event code").upper()
-
-    @field_validator("name", "venue", "category")
-    @classmethod
-    def clean_text_fields(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        return _strip_non_empty(value, "Field")
-
-    @field_validator("date_time")
-    @classmethod
-    def normalize_date_time(cls, value: datetime | None) -> datetime | None:
-        if value is None:
-            return None
-        return ensure_utc(value)
 
 
 class EventSearchParams(BaseModel):

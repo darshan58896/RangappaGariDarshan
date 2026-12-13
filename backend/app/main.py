@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import app.models  # noqa: F401 - ensures ORM models are registered on Base.metadata
 from app.core.config import settings
 from app.core.database import Base, engine
-from app.routers import auth
+from app.routers import auth, events
 
 
 @asynccontextmanager
@@ -29,6 +29,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(events.router)
 
 
 @app.get("/api/health", tags=["Health"])

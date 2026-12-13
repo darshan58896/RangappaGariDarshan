@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
+import app.models  # noqa: F401 - ensures ORM models are registered on Base.metadata
 from app.core.database import Base, get_db
 from app.main import app
 

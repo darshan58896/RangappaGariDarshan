@@ -1,15 +1,24 @@
 """Authentication and user Pydantic schemas."""
 
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+def _normalize_email(value: EmailStr) -> str:
+    """Normalize email addresses to lowercase without surrounding whitespace."""
+    return str(value).strip().lower()
+
+
+NormalizedEmail = Annotated[EmailStr, AfterValidator(_normalize_email)]
 
 
 class RegisterRequest(BaseModel):
     """Payload for registering a new user account."""
 
     name: str = Field(..., min_length=1, max_length=120)
-    email: EmailStr
+    email: NormalizedEmail
     password: str = Field(..., min_length=6, max_length=128)
 
     @field_validator("name")
@@ -21,24 +30,12 @@ class RegisterRequest(BaseModel):
             raise ValueError("Name cannot be blank.")
         return cleaned
 
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, value: EmailStr) -> str:
-        """Normalize email addresses to lowercase."""
-        return str(value).strip().lower()
-
 
 class LoginRequest(BaseModel):
     """Payload for authenticating an existing user."""
 
-    email: EmailStr
+    email: NormalizedEmail
     password: str = Field(..., min_length=1)
-
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, value: EmailStr) -> str:
-        """Normalize email addresses to lowercase."""
-        return str(value).strip().lower()
 
 
 class UserResponse(BaseModel):

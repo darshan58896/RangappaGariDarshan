@@ -101,6 +101,20 @@ cd backend
 ```
 See [TEST_REPORT.md](TEST_REPORT.md) for the full test run and coverage breakdown (**23 passed, 97% statement coverage**).
 
+### Deploy to Vercel
+
+The root `vercel.json` builds the Vite frontend and routes `/api/*` to the FastAPI function in `api/index.py`. The production backend requires an external PostgreSQL database; Vercel's filesystem is ephemeral, so the local SQLite database is not suitable for deployed bookings.
+
+1. Import this GitHub repository into Vercel and leave the project root set to the repository root.
+2. Add these environment variables in **Project Settings → Environment Variables** for Production (and Preview if needed):
+   - `DATABASE_URL`: PostgreSQL connection URL from your database provider.
+   - `JWT_SECRET_KEY`: a unique, random secret of at least 32 characters.
+   - `DEFAULT_ADMIN_PASSWORD`: a strong password for the seeded administrator.
+   - Optionally set `DEFAULT_ADMIN_EMAIL` and `DEFAULT_ADMIN_NAME`.
+3. Deploy. Vercel builds `frontend/` and serves API requests from the same origin; no `VITE_API_BASE_URL` is needed.
+
+Do not use the development admin password or the default JWT key in a deployed environment. Configure a persistent PostgreSQL provider before deploying; otherwise the backend will not have durable production data.
+
 ---
 
 ## Screenshots

@@ -9,6 +9,11 @@ from app.core.config import settings
 
 def _build_engine(database_url: str):
     """Create a SQLAlchemy engine configured for SQLite or other RDBMS."""
+    if database_url.startswith("postgres://"):
+        database_url = "postgresql+psycopg://" + database_url.removeprefix("postgres://")
+    elif database_url.startswith("postgresql://"):
+        database_url = "postgresql+psycopg://" + database_url.removeprefix("postgresql://")
+
     connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
     db_engine = create_engine(database_url, connect_args=connect_args)
 

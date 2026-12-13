@@ -105,6 +105,15 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the full test run and coverage breakdow
 
 ## Screenshots
 
+### Sign In & Registration
+![Sign In](docs/screenshots/login.png)
+
+### Upcoming Events Dashboard & Search Filters
+![Upcoming Events Dashboard](docs/screenshots/dashboard.png)
+
+### My Bookings & Ticket Cancellation
+![My Bookings](docs/screenshots/my-bookings.png)
+
 ### Admin Console — Event Inventory Management
 ![Admin Console](docs/screenshots/admin-console.png)
 

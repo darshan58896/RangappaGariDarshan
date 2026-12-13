@@ -94,8 +94,10 @@ def test_not_found_and_cascade_delete_event_with_bookings(
     assert client.get("/api/bookings/me", headers=user_headers).json() == []
 
 
-def test_seed_initial_data_is_idempotent(db_session: Session) -> None:
+def test_seed_initial_data_is_idempotent(client: TestClient, db_session: Session) -> None:
     """Running seed_initial_data multiple times does not duplicate admin or sample events."""
+    from app.core.config import settings
+
     seed_initial_data(db_session)
     seed_initial_data(db_session)
 
@@ -103,3 +105,10 @@ def test_seed_initial_data_is_idempotent(db_session: Session) -> None:
     event_count = db_session.scalar(select(func.count(Event.id)))
     assert admin_count == 1
     assert event_count == 6
+
+    login_res = client.post(
+        "/api/auth/login",
+        json={"email": settings.admin_email, "password": settings.admin_password},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["user"]["role"] == "admin"

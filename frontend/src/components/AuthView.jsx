@@ -29,7 +29,7 @@ export function AuthView({ onAuthenticated }) {
 
   const fillDemoAdmin = () => {
     setMode("login");
-    setEmail("admin@eventhub.local");
+    setEmail("admin@eventhub.com");
     setPassword("Admin@123");
     setError("");
   };
@@ -58,7 +58,7 @@ export function AuthView({ onAuthenticated }) {
               <span>Evaluator Demo Credentials</span>
             </div>
             <p className="text-xs text-indigo-100/90">
-              Admin account: <code className="rounded bg-black/20 px-1.5 py-0.5">admin@eventhub.local</code>{" "}
+              Admin account: <code className="rounded bg-black/20 px-1.5 py-0.5">admin@eventhub.com</code>{" "}
               / <code className="rounded bg-black/20 px-1.5 py-0.5">Admin@123</code>
             </p>
             <button
